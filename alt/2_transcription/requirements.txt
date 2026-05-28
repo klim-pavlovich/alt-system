@@ -1,0 +1,4 @@
+# faster-whisper — транскрипция с вокала
+faster-whisper>=1.0.0
+# при необходимости
+# ctranslate2  # часто ставится вместе с faster-whisper

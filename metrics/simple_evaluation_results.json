@@ -1,0 +1,10 @@
+{
+  "Demo_Model": {
+    "wer": 55.172413793103445,
+    "cer": 55.172413793103445,
+    "rtf": 0.09801686801914747,
+    "language_accuracy": 0.5,
+    "processing_time": 43.0,
+    "audio_duration": 438.70000000000005
+  }
+}

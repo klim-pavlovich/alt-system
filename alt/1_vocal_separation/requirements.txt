@@ -1,0 +1,6 @@
+# Demucs v4 — разделение вокала
+torch>=2.0.0
+torchaudio>=2.0.0
+demucs>=4.0.0
+# для аудио I/O
+soundfile>=0.12.0

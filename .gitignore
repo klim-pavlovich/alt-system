@@ -1,0 +1,49 @@
+# Python cache and local environments
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+
+# Tooling and notebooks
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local generated data/artifacts
+data/input/*
+data/vocals/*
+data/transcriptions/*
+!data/input/.gitkeep
+!data/vocals/.gitkeep
+!data/transcriptions/.gitkeep
+
+# Optional experiment outputs
+*.log
+
+# Локальные датасеты (собираются скриптами, не публикуются)
+final_dataset/
+final_dataset_new/
+balanced_sampling_results/
+jamendo_lyrics/
+LyricWhiz/
+mtg-jamendo-dataset/
+
+# Внутренние утилиты и входы для пересборки графиков ASR/ALT/LLM (только локально)
+legacy/scripts/_internal/
+legacy/reports_inputs/
+
+# Аудио
+*.mp3
+*.wav
+*.flac

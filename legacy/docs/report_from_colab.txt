@@ -1,0 +1,142 @@
+%pip install -q openai-whisper
+%pip install -q librosa
+%pip install -q torch torchaudio
+
+print("Пакеты для Whisper установлены")
+
+import json
+import os
+import time
+import torch
+import librosa
+import warnings
+from datetime import datetime
+from tqdm.auto import tqdm
+warnings.filterwarnings('ignore')
+
+# Проверка GPU
+device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+print(f"Используется устройство: {device}")
+if device.type == 'cuda':
+    print(f"GPU: {torch.cuda.get_device_name(0)}")
+    print(f"Память: {torch.cuda.get_device_properties(0).total_memory / 1024**3:.1f} GB")
+
+from google.colab import drive
+drive.mount('/content/drive')
+DATA_PATH = '/content/drive/MyDrive/final_dataset_new'
+RESULTS_PATH = '/content/drive/MyDrive/results'
+
+print(f"Данные: {DATA_PATH}")
+print(f"Результаты: {RESULTS_PATH}")
+
+print(f"Файлов аудио: {len(os.listdir(f'{DATA_PATH}/audio'))}")
+print(f"Файлов транскрипций: {len(os.listdir(f'{DATA_PATH}/transcriptions'))}")
+
+import whisper
+
+def test_whisper_model(model, test_files, model_name="Whisper-Large-v3"):
+    """Тестирование модели Whisper"""
+    results = {
+        'reference_texts': [],
+        'predicted_texts': [],
+        'audio_durations': [],
+        'processing_times': [],
+        'track_ids': [],
+        'languages': [],
+        'detected_languages': []
+    }
+
+    print(f"Тестирование {model_name}...")
+
+    for i, file_info in enumerate(tqdm(test_files, desc="Обработка файлов")):
+        try:
+            # Загрузка референсного текста
+            with open(file_info['transcript_path'], 'r', encoding='utf-8') as f:
+                reference_text = f.read().strip()
+
+            # Измерение времени обработки
+            start_time = time.time()
+
+            # Транскрипция с Whisper
+            result = model.transcribe(
+                file_info['audio_path'],
+                language=None,  # Автоопределение языка
+                task='transcribe',
+                verbose=False
+            )
+
+            processing_time = time.time() - start_time
+            predicted_text = result['text'].strip()
+            detected_language = result.get('language', 'unknown')
+
+            # Сохранение результатов
+            results['reference_texts'].append(reference_text)
+            results['predicted_texts'].append(predicted_text)
+            results['audio_durations'].append(file_info['duration'])
+            results['processing_times'].append(processing_time)
+            results['track_ids'].append(file_info['track_id'])
+            results['languages'].append(file_info['language'])
+            results['detected_languages'].append(detected_language)
+
+        except Exception as e:
+            print(f"Ошибка при обработке {file_info['track_id']}: {e}")
+            continue
+
+    print(f"{model_name}: обработано {len(results['reference_texts'])} файлов")
+    return results
+# Сохранение результатов
+def save_results(results, model_name, results_path):
+    """Сохранение результатов транскрипции для последующего анализа"""
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename = f"{results_path}/{model_name}_results_{timestamp}.json"
+
+    # Подготавливаем данные для сохранения
+    save_data = {
+        'model_name': model_name,
+        'total_files': len(results['reference_texts']),
+        'total_processing_time': sum(results['processing_times']),
+        'total_audio_duration': sum(results['audio_durations']),
+        'results': []
+    }
+
+    # Сохраняем результаты по каждому файлу
+    for i in range(len(results['reference_texts'])):
+        file_result = {
+            'track_id': results['track_ids'][i],
+            'language': results['languages'][i],
+            'detected_language': results['detected_languages'][i],
+            'reference_text': results['reference_texts'][i],
+            'predicted_text': results['predicted_texts'][i],
+            'audio_duration': results['audio_durations'][i],
+            'processing_time': results['processing_times'][i],
+            'rtf': results['processing_times'][i] / results['audio_durations'][i]
+        }
+        save_data['results'].append(file_result)
+
+    # Сохраняем в JSON
+    with open(filename, 'w', encoding='utf-8') as f:
+        json.dump(save_data, f, ensure_ascii=False, indent=2)
+
+    print(f"Результаты {model_name} сохранены в: {filename}")
+    return filename
+
+print("Загрузка Whisper Large-v3...")
+whisper_large_v3 = whisper.load_model("large-v3")
+print("Whisper Large-v3 загружена")
+whisper_results = test_whisper_model(whisper_large_v3, test_files)
+whisper_results_file = save_results(whisper_results, "Whisper_Large_v3", RESULTS_PATH)
+print("Результаты Whisper Large-v3 сохранены")
+
+print("Загрузка Whisper Turbo...")
+whisper_turbo_model = whisper.load_model("turbo", device=device)
+print("Whisper Turbo загружена")
+whisper_turbo_results = test_whisper_model(whisper_turbo_model, test_files, model_name="Whisper-Turbo")
+whisper_turbo_results_file = save_results(whisper_turbo_results, "Whisper_Turbo", RESULTS_PATH)
+print("Результаты Whisper Turbo сохранены")
+
+print("Загрузка Whisper Medium...")
+whisper_medium = whisper.load_model("medium")
+print("Whisper Medium загружена")
+whisper_medium_results = test_whisper_model(whisper_medium, test_files)
+whisper_medium_results_file = save_results(whisper_medium_results, "Whisper_Medium", RESULTS_PATH)
+print("Результаты Whisper Medium сохранены")
